@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#FFE14D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="聊聊天">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今天也想跟你聊聊天</title>
+<meta name="claude:search" content="親子聊天抽籤小工具，適合 2 到 5 歲孩子。點一下籤筒會搖晃並跳出一支籤，每支籤是一個中英雙語的聊天話題或小遊戲，還能一鍵替換關鍵字。畫面是色彩繽紛的多巴胺風格，類似親子聊天卡牌、抽籤筒或話題卡。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFE14D,#1E0F3A);--ink:light-dark(#22103F,#FFF6DC);--card:light-dark(#FFFFFF,#2D1A52);--soft:light-dark(#22103F1f,#FFF6DC26);
+--pink:#FF3D8B;--orange:#FF7A00;--lime:#6FD83A;--cyan:#00B8FF;--violet:#8B5CF6;--red:#FF4545;--teal:#00C9A7;--blue:#3D6BFF}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{max-width:640px;margin:0 auto;padding:22px 18px 6px;text-align:center}
+h1{font-weight:900;font-size:clamp(30px,8vw,44px);line-height:1.08;margin:0;letter-spacing:.02em}
+h1 span{display:inline-block}
+.sub{margin:8px 0 0;font-weight:700;opacity:.75;font-size:15px}
+</style>
+<header>
+  <h1><span>今天也想</span><span>跟你聊聊天</span></h1>
+  <p class="sub">2–5 歲親子聊天籤 · <span id="count">120</span> 支籤</p>
+</header>
+
+<style>
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px 14px 6px;max-width:640px;margin:0 auto}
+.cats-tip{margin:0;text-align:center;font-size:13px;font-weight:700;opacity:.7}
+.cats button{flex:none;border:3px solid var(--ink);border-radius:999px;padding:6px 14px;min-height:44px;font-weight:700;font-size:15px;background:var(--card);box-shadow:0 3px 0 var(--ink);transition:transform .15s}
+.cats button[aria-pressed=true]{background:var(--c);color:#fff;transform:translateY(-2px)}
+</style>
+<nav class="cats" id="cats" aria-label="分類（可複選）"></nav>
+<p class="cats-tip" id="catTip"></p>
+
+<style>
+.stage{position:relative;max-width:640px;margin:0 auto;padding:10px 18px 0;display:grid;place-items:center}
+#jar{border:0;background:none;padding:0;width:min(78vw,330px);aspect-ratio:1/1.12;position:relative;touch-action:manipulation}
+#jar svg{width:100%;height:100%;overflow:visible;display:block}
+#jar .cup{transform-origin:50% 92%}
+#jar.shake .cup{animation:shake .9s ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}12%{transform:rotate(-11deg)}26%{transform:rotate(10deg)}40%{transform:rotate(-9deg)}54%{transform:rotate(8deg)}68%{transform:rotate(-5deg)}82%{transform:rotate(3deg)}}
+#jar .stick{transition:transform .25s}
+#jar:hover .stick:nth-child(odd){transform:translateY(-6px)}
+.fly{position:absolute;left:50%;top:18%;width:34px;height:150px;margin-left:-17px;border-radius:12px;border:3px solid var(--ink);z-index:5;pointer-events:none;animation:fly .65s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes fly{0%{transform:translateY(40px) rotate(0)}60%{transform:translateY(-150px) rotate(-14deg)}100%{transform:translateY(-120px) rotate(200deg) scale(.4);opacity:0}}
+.hint{margin:6px 0 0;font-weight:900;font-size:20px;text-align:center}
+.hint small[hidden]{display:none}.hint small{display:block;font-weight:500;font-size:14px;opacity:.7}
+.shakeBtn{margin-top:10px;border:3px solid var(--ink);border-radius:999px;background:var(--card);padding:8px 18px;min-height:44px;font-weight:900;box-shadow:0 3px 0 var(--ink)}
+.shakeBtn[hidden]{display:none}
+.prog{margin:10px auto 0;font-size:14px;font-weight:700;opacity:.7;text-align:center}
+.prog button{border:0;background:none;text-decoration:underline;font-weight:700;min-height:44px;padding:0 6px}
+</style>
+<section class="stage">
+  <button id="jar" aria-label="點一下抽一支籤">
+    <svg viewBox="0 0 300 336" aria-hidden="true">
+      <g class="cup">
+        <g id="sticks"></g>
+        <path d="M46 122h208l-22 196a14 14 0 0 1-14 12H82a14 14 0 0 1-14-12z" fill="var(--pink)" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M54 170h192M58 214h184M63 258h174" stroke="var(--ink)" stroke-width="5" opacity=".9"/>
+        <path d="M54 170h192l-4 44H58z" fill="var(--orange)"/>
+        <path d="M58 214h184l-5 44H63z" fill="var(--cyan)"/>
+        <path d="M63 258h174l-5 44H68z" fill="var(--lime)"/>
+        <path d="M54 170h192M58 214h184M63 258h174" stroke="var(--ink)" stroke-width="5"/>
+        <path d="M46 122h208l-22 196a14 14 0 0 1-14 12H82a14 14 0 0 1-14-12z" fill="none" stroke="var(--ink)" stroke-width="6" stroke-linejoin="round"/>
+        <rect x="34" y="108" width="232" height="30" rx="15" fill="var(--violet)" stroke="var(--ink)" stroke-width="6"/>
+        <g fill="#fff" stroke="var(--ink)" stroke-width="4"><circle cx="110" cy="148" r="9"/><circle cx="190" cy="148" r="9"/></g>
+        <g fill="var(--ink)"><circle cx="112" cy="149" r="4"/><circle cx="192" cy="149" r="4"/></g>
+        <path d="M134 158q16 14 32 0" fill="none" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </button>
+  <p class="hint">點一下籤筒抽籤<small id="shakeHint">也可以搖一搖手機</small></p>
+  <button class="shakeBtn" id="shakeBtn" hidden>開啟搖一搖</button>
+  <p class="prog" id="prog"></p>
+</section>
+
+<style>
+.legal{max-width:640px;margin:18px auto 0;padding:0 18px 36px;text-align:center;font-size:13px;opacity:.7}
+.lang{display:inline-flex;border:3px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--card);margin-top:6px}
+.lang button{border:0;background:none;padding:8px 16px;min-height:44px;font-weight:700;font-size:15px}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<footer class="legal">
+  <div class="lang" role="group" aria-label="語言"><button data-l="zh">中文</button><button data-l="both">中＋英</button></div>
+  <p>題目原創，供親子聊天使用</p>
+</footer>
+
+<style>
+dialog{border:0;padding:0;background:transparent;width:min(92vw,460px);max-width:none;overflow:visible;color:var(--ink)}
+dialog::backdrop{background:#22103Fb3}
+dialog[open] .slip{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:translateY(60px) scale(.6) rotate(-8deg);opacity:0}}
+.slip{background:var(--card);border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);overflow:hidden}
+.top{background:var(--c);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:900;font-size:17px;border-bottom:4px solid var(--ink)}
+.type{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font-size:14px;flex:none}
+.body{padding:24px 22px 8px}
+.q{font-weight:900;font-size:clamp(24px,6.6vw,30px);line-height:1.35;margin:0}
+.q mark,.en mark{background:linear-gradient(transparent 55%,var(--c) 55%);color:inherit;padding:0 2px;border-radius:3px}
+.en{font:600 18px/1.4 "Baloo 2",system-ui,sans-serif;margin:14px 0 0;opacity:.85}
+.en mark{background:linear-gradient(transparent 60%,color-mix(in srgb,var(--c) 55%,transparent) 60%)}
+.swap{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.swap button{border:3px solid var(--ink);border-radius:999px;background:var(--bg);padding:8px 16px;min-height:44px;font-weight:900;font-size:15px;box-shadow:0 3px 0 var(--ink)}
+.swap button:active{transform:translateY(3px);box-shadow:none}
+.swap span{font-size:14px;opacity:.7;font-weight:700}
+.acts{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;padding:18px 22px 22px}
+.acts button{border:4px solid var(--ink);border-radius:18px;min-height:54px;font-weight:900;font-size:17px;box-shadow:0 4px 0 var(--ink)}
+.acts button:active{transform:translateY(4px);box-shadow:none}
+#again{background:var(--c);color:#fff}
+#close{background:var(--card)}
+</style>
+<dialog id="dlg" aria-label="抽到的籤">
+  <div class="slip" id="slip">
+    <div class="top"><span id="dCat"></span><span class="type" id="dType"></span></div>
+    <div class="body">
+      <p class="q" id="dQ"></p>
+      <p class="en" id="dEn"></p>
+      <div class="swap" id="swap"><button id="swapBtn">換一個詞</button><span id="swapInfo"></span></div>
+    </div>
+    <div class="acts"><button id="close">收起來</button><button id="again">再抽一支</button></div>
+  </div>
+</dialog>
+
+<script>
+{
+const DATA=[["W01","探索世界","你覺得{小狗}會說什麼話？","小貓、魚、小鳥、大象","聊天","What do you think a {puppy} would say?","kitten, fish, little bird, elephant"],["W02","探索世界","{公園}裡面有什麼？","動物園、夜市、超市、海邊","聊天","What's inside the {park}?","zoo, night market, supermarket, beach"],["W03","探索世界","如果你可以變成{一隻小鳥}，你想去哪裡？","一條魚、一隻蝴蝶、一隻兔子","聊天","If you could turn into {a little bird}, where would you go?","a fish, a butterfly, a bunny"],["W04","探索世界","{香蕉}是什麼顏色？還有什麼東西也是這個顏色？","草莓、天空、葡萄","聊天","What color is a {banana}? What else is that color?","strawberry, the sky, grape"],["W05","探索世界","你坐過{捷運}嗎？坐起來感覺怎麼樣？","公車、火車、高鐵、飛機","聊天","Have you ever ridden the {MRT}? How did it feel?","bus, train, high-speed rail, airplane"],["W06","探索世界","下雨的時候，{螞蟻}會躲在哪裡？","小鳥、小貓、蝸牛","聊天","When it rains, where do {ants} hide?","little birds, kittens, snails"],["W07","探索世界","{便利商店}裡有賣什麼？","早餐店、麵包店、菜市場","聊天","What do they sell at the {convenience store}?","breakfast shop, bakery, traditional market"],["W08","探索世界","{太陽}晚上會跑去哪裡？","雲、彩虹、小鳥","聊天","Where does the {sun} go at night?","cloud, rainbow, little bird"],["W09","探索世界","你覺得{大樹}也會口渴嗎？","花、小草、魚","聊天","Do you think {trees} get thirsty too?","flowers, grass, fish"],["W10","探索世界","如果我們家養一隻{小狗}，你要幫牠取什麼名字？","小貓、烏龜、兔子","聊天","If we got a {puppy}, what would you name it?","kitten, turtle, bunny"],["W11","探索世界","{消防員}每天都在做什麼？","警察、醫生、老師、垃圾車司機","聊天","What does a {firefighter} do every day?","police officer, doctor, teacher, garbage truck driver"],["W12","探索世界","你最想去{海邊}做什麼？","山上、遊樂園、阿嬤家","聊天","What would you most like to do at the {beach}?","mountains, amusement park, Grandma's house"],["W13","探索世界","用你的身體學{大象}走路！","企鵝、兔子、螃蟹","遊戲","Walk like an {elephant} with your whole body!","penguin, bunny, crab"],["W14","探索世界","{冬天}的時候要穿什麼衣服？","夏天、下雨天、睡覺","聊天","What should we wear in {winter}?","summer, rainy weather, bedtime"],["W15","探索世界","你覺得{恐龍}現在還在嗎？牠們去哪裡了？","獨角獸、聖誕老公公","聊天","Do you think {dinosaurs} are still around? Where did they go?","unicorns, Santa Claus"],["P01","我和我愛的人","你最喜歡跟{媽媽}一起做什麼？","爸爸、阿公、阿嬤、哥哥姊姊","聊天","What do you like doing most with {Mom}?","Dad, Grandpa, Grandma, your big brother or sister"],["P02","我和我愛的人","{爸爸}最常說的一句話是什麼？","媽媽、阿嬤、老師","聊天","What does {Dad} say the most?","Mom, Grandma, your teacher"],["P03","我和我愛的人","你覺得{媽媽}小時候長什麼樣子？","爸爸、阿公、阿嬤","聊天","What do you think {Mom} looked like as a kid?","Dad, Grandpa, Grandma"],["P04","我和我愛的人","你最喜歡{自己}身上的哪個地方？為什麼？","媽媽、爸爸、好朋友","聊天","What's your favorite thing about {yourself}? Why?","Mom, Dad, your best friend"],["P05","我和我愛的人","如果{爸爸}變成一種動物，會是什麼動物？","媽媽、你自己、老師","聊天","If {Dad} turned into an animal, which animal would it be?","Mom, you, your teacher"],["P06","我和我愛的人","你想送{阿嬤}什麼禮物？","阿公、媽媽、好朋友","聊天","What gift would you give {Grandma}?","Grandpa, Mom, your best friend"],["P07","我和我愛的人","如果{媽媽}生病了，你可以幫忙做什麼？","爸爸、阿嬤、狗狗","聊天","If {Mom} got sick, how could you help?","Dad, Grandma, the dog"],["P08","我和我愛的人","你的{好朋友}最厲害的是什麼？","媽媽、爸爸、你自己","聊天","What is {your best friend} best at?","Mom, Dad, you"],["P09","我和我愛的人","長大以後，你想跟{爸爸}一起去哪裡？","媽媽、阿公、全家人","聊天","When you grow up, where do you want to go with {Dad}?","Mom, Grandpa, the whole family"],["P10","我和我愛的人","抱抱{媽媽}的時候，感覺像什麼？","爸爸、阿嬤、娃娃","聊天","What does hugging {Mom} feel like?","Dad, Grandma, your doll"],["P11","我和我愛的人","我們家誰最會{煮飯}？","唱歌、睡覺、講笑話","聊天","Who in our family is best at {cooking}?","singing, sleeping, telling jokes"],["P12","我和我愛的人","你出生那天，{媽媽}是什麼心情？猜猜看！","爸爸、阿公、阿嬤","聊天","How do you think {Mom} felt on the day you were born?","Dad, Grandpa, Grandma"],["P13","我和我愛的人","你覺得{爸爸}最喜歡吃什麼？","媽媽、阿嬤、哥哥姊姊","聊天","What do you think {Dad}'s favorite food is?","Mom, Grandma, your big brother or sister"],["P14","我和我愛的人","說出三個{媽媽}的優點！","爸爸、你自己、老師","聊天","Name three good things about {Mom}!","Dad, yourself, your teacher"],["P15","我和我愛的人","如果可以跟{爸爸}交換一天，你想做什麼？","媽媽、老師、狗狗","聊天","If you could swap places with {Dad} for a day, what would you do?","Mom, your teacher, the dog"],["E01","認識心情","什麼時候你會覺得{好開心}？","好生氣、好難過、好害怕","聊天","When do you feel {really happy}?","really angry, really sad, really scared"],["E02","認識心情","{生氣}的時候，你的臉長什麼樣子？做給我看！","開心、難過、驚訝","遊戲","Show me what your face looks like when you're {angry}!","happy, sad, surprised"],["E03","認識心情","今天有什麼事讓你覺得{開心}？","難過、生氣、好奇","聊天","What made you feel {happy} today?","sad, angry, curious"],["E04","認識心情","你{害怕}的時候，最想要誰抱抱你？","難過、累了、生氣","聊天","When you're {scared}, who do you want a hug from?","sad, tired, angry"],["E05","認識心情","如果{開心}是一種顏色，會是什麼顏色？","生氣、難過、害怕","聊天","If {happy} were a color, what color would it be?","angry, sad, scared"],["E06","認識心情","看到別人{在哭}，你可以怎麼做？","跌倒、生氣、一個人玩","聊天","When someone is {crying}, what can you do?","hurt, angry, playing alone"],["E07","認識心情","你{生氣}的時候，做什麼會讓自己好一點？","難過、害怕","聊天","When you're {angry}, what helps you feel better?","sad, scared"],["E08","認識心情","什麼東西讓你覺得{好可怕}？","好好玩、好噁心、好神奇","聊天","What makes you feel {really scared}?","super excited, really grossed out, amazed"],["E09","認識心情","被{媽媽}罵的時候，你心裡在想什麼？","爸爸、老師","聊天","When {Mom} scolds you, what are you thinking?","Dad, your teacher"],["E10","認識心情","演一隻{好開心}的小狗給我看！","好生氣、好累、好害羞","遊戲","Act like a {really happy} puppy!","really angry, really tired, really shy"],["E11","認識心情","你有沒有覺得{不公平}的時候？發生什麼事？","很驕傲、很孤單","聊天","Have you ever felt {it was unfair}? What happened?","really proud, really lonely"],["E12","認識心情","{過生日}的時候，你是什麼心情？","打針、去上學、要睡覺","聊天","How do you feel {on your birthday}?","when getting a shot, when going to school, at bedtime"],["E13","認識心情","今天你的心情像{晴天}嗎？為什麼？","下雨天、打雷、彩虹","聊天","Is your mood like a {sunny day} today? Why?","rainy day, thunderstorm, rainbow"],["E14","認識心情","你{難過}的時候，可以跟誰說？","害怕、生氣","聊天","When you feel {sad}, who can you talk to?","scared, angry"],["E15","認識心情","怎麼讓{媽媽}開心起來？","爸爸、好朋友、阿嬤","聊天","How can we make {Mom} feel happy?","Dad, your best friend, Grandma"],["M01","美好回憶","今天在{學校}發生最好玩的事是什麼？","公園、家裡、阿嬤家","聊天","What was the most fun thing that happened at {school} today?","the park, home, Grandma's house"],["M02","美好回憶","你還記得{上次生日}收到什麼禮物嗎？","過年、聖誕節","聊天","Do you remember what gift you got for your {last birthday}?","Chinese New Year, Christmas"],["M03","美好回憶","你最喜歡的一次{出去玩}是去哪裡？","去海邊、露營、搭飛機","聊天","Where was your favorite {trip}?","beach day, camping trip, plane ride"],["M04","美好回憶","你還記得第一次{騎腳踏車}嗎？","游泳、去上學、看電影","聊天","Do you remember the first time you {rode a bike}?","went swimming, went to school, saw a movie"],["M05","美好回憶","今天{吃}到最棒的東西是什麼？","看、聽、摸","聊天","What's the best thing you {ate} today?","saw, heard, touched"],["M06","美好回憶","你最喜歡的{玩具}是哪一個？","繪本、卡通、衣服","聊天","Which {toy} is your favorite?","picture book, cartoon, outfit"],["M07","美好回憶","跟{爸爸}一起做過最好笑的事是什麼？","媽媽、阿公、好朋友","聊天","What's the funniest thing you've done with {Dad}?","Mom, Grandpa, your best friend"],["M08","美好回憶","{過年}的時候，我們都做了什麼？","中秋節、端午節、生日","聊天","What did we do for {Chinese New Year}?","Mid-Autumn Festival, Dragon Boat Festival, your birthday"],["M09","美好回憶","你最近{做的夢}裡面有什麼？","畫的畫、唱的歌","聊天","What was in your latest {dream}?","drawing, song"],["M10","美好回憶","今天你幫{媽媽}做了什麼事？","爸爸、老師、好朋友","聊天","What did you help {Mom} with today?","Dad, your teacher, your friend"],["M11","美好回憶","上次去{動物園}，你看到了什麼？","夜市、海邊、阿嬤家","聊天","Last time we went to the {zoo}, what did you see?","night market, beach, Grandma's house"],["M12","美好回憶","今天有誰讓你覺得{好溫暖}？","好好笑、好厲害","聊天","Who made you {feel loved} today?","laugh, say wow"],["M13","美好回憶","你最喜歡我們家的哪一張{照片}？","影片、畫","聊天","Which family {photo} is your favorite?","video, drawing"],["M14","美好回憶","你今天{學會}了什麼新東西？","看到、聽到","聊天","What new thing did you {learn} today?","see, hear"],["M15","美好回憶","如果{今天}可以再過一次，你想多做什麼？","週末、生日、出去玩那天","聊天","If you could do {today} again, what would you do more of?","the weekend, your birthday, our last trip"],["H01","好習慣","你是怎麼{刷牙}的？做給我看！","洗手、穿鞋子、洗臉","遊戲","How do you {brush your teeth}? Show me!","wash your hands, put on your shoes, wash your face"],["H02","好習慣","吃飯前為什麼要{洗手}？","坐好、說「我開動了」","聊天","Why do we {wash our hands} before eating?","sit nicely, say \"let's eat\""],["H03","好習慣","{玩具}玩完要放在哪裡？","鞋子、書包、衣服","聊天","Where do {toys} go after we finish playing?","shoes, school bags, clothes"],["H04","好習慣","什麼時候要說{謝謝}？","對不起、請、早安","聊天","When should we say {thank you}?","sorry, please, good morning"],["H05","好習慣","為什麼要{早點睡覺}？","多喝水、吃青菜、運動","聊天","Why should we {go to bed early}?","drink water, eat veggies, exercise"],["H06","好習慣","你最不喜歡吃的{青菜}是什麼？為什麼？","水果、肉、點心","聊天","Which {vegetable} do you like least? Why?","fruit, meat, snack"],["H07","好習慣","你可以自己{穿衣服}嗎？","穿鞋子、收玩具、吃飯","聊天","Can you {get dressed} by yourself?","put on your shoes, tidy your toys, eat"],["H08","好習慣","你可以幫忙{擺碗筷}嗎？","澆花、餵狗狗、收衣服","聊天","Can you help {set the table}?","water the plants, feed the dog, fold laundry"],["H09","好習慣","{上完廁所}要記得做什麼？","吃完飯、回到家、起床後","聊天","What should you remember to do {after using the toilet}?","after eating, when you get home, after waking up"],["H10","好習慣","看{電視}太久，眼睛會怎麼樣？","平板、手機","聊天","What happens to your eyes if you watch {TV} too long?","a tablet, a phone"],["H11","好習慣","別人在{說話}的時候，我們要怎麼做？","睡覺、哭","聊天","What should we do when someone is {talking}?","sleeping, crying"],["H12","好習慣","{借}別人的東西，要先說什麼？","拿、玩","聊天","What should you say before you {borrow} something?","take, play with"],["H13","好習慣","你今天{喝水}了嗎？喝了幾杯？","吃水果、運動","聊天","Did you {drink water} today? How much?","eat fruit, exercise"],["H14","好習慣","{起床}之後第一件事要做什麼？","回到家、睡覺前","聊天","What's the first thing to do {after waking up}?","when you get home, before bed"],["H15","好習慣","{打噴嚏}的時候要怎麼做？","咳嗽、流鼻涕","聊天","What should you do when you {sneeze}?","cough, have a runny nose"],["S01","五感動一動","閉上眼睛，聽聽看現在有什麼{聲音}？","味道","遊戲","Close your eyes. What {sounds} can you notice right now?","smells"],["S02","五感動一動","去找一個{紅色}的東西拿給我！","圓圓的、軟軟的、比手還大的","遊戲","Find something {red} and bring it to me!","round, soft, bigger than your hand"],["S03","五感動一動","學{青蛙}跳三下！","兔子、袋鼠、企鵝","遊戲","Hop three times like a {frog}!","bunny, kangaroo, penguin"],["S04","五感動一動","{檸檬}吃起來是什麼味道？","巧克力、苦瓜、糖果","聊天","What does a {lemon} taste like?","chocolate, bitter melon, candy"],["S05","五感動一動","我用手指在你背上畫一個{圓形}，猜猜看是什麼！","愛心、三角形、星星","遊戲","I'll draw a {circle} on your back. Guess what it is!","heart, triangle, star"],["S06","五感動一動","摸摸看你的{頭髮}，感覺怎麼樣？","臉頰、耳朵、腳底板","遊戲","Touch your {hair}. How does it feel?","cheeks, ears, soles of your feet"],["S07","五感動一動","單腳站好，一起數到{10}！","5、15、20","遊戲","Stand on one foot and count to {10}!","5, 15, 20"],["S08","五感動一動","聞聞看{廚房}有什麼味道？","浴室、陽台、你的手","遊戲","Sniff around the {kitchen}. What do you smell?","bathroom, balcony, your hands"],["S09","五感動一動","我們來比賽誰{拍手}拍得最大聲！","跺腳、學獅子吼","遊戲","Let's see who can {clap} the loudest!","stomp, roar like a lion"],["S10","五感動一動","你的{耳朵}可以做什麼？","眼睛、鼻子、手、腳","聊天","What can your {ears} do?","eyes, nose, hands, feet"],["S11","五感動一動","用身體變成一個{圓形}！","三角形、一棵樹、一座橋","遊戲","Make a {circle} with your body!","triangle, tree, bridge"],["S12","五感動一動","家裡有什麼東西摸起來{軟軟的}？","冰冰的、刺刺的、黏黏的","遊戲","What at home feels {soft}?","cold, prickly, sticky"],["S13","五感動一動","我說{摸鼻子}，你要很快做到！","摸耳朵、拍肚子、舉右手","遊戲","When I say \"{touch your nose},\" do it fast!","touch your ears, pat your tummy, raise your right hand"],["S14","五感動一動","你最喜歡什麼{顏色}？家裡哪裡有？","形狀、聲音、味道","聊天","What's your favorite {color}? Where can you find it at home?","shape, sound, smell"],["S15","五感動一動","用腳趾頭夾起一隻{襪子}試試看！","小毛巾、衛生紙","遊戲","Try picking up a {sock} with your toes!","small towel, tissue"],["A01","保護自己","如果在{百貨公司}跟媽媽走散了，你要怎麼做？","夜市、公園、捷運站","聊天","If you got separated from Mom at the {department store}, what would you do?","night market, park, MRT station"],["A02","保護自己","你會說{媽媽}的全名嗎？","爸爸、你自己","聊天","Can you say {Mom}'s full name?","Dad, your own"],["A03","保護自己","不認識的人給你{糖果}，可以拿嗎？","玩具、飲料","聊天","If a stranger offers you {candy}, can you take it?","a toy, a drink"],["A04","保護自己","泳衣蓋住的地方是自己的隱私，如果有人想碰，你要怎麼做？","","聊天","The parts your swimsuit covers are private. If someone wants to touch them, what should you do?",""],["A05","保護自己","{過馬路}的時候要注意什麼？","坐車、搭電梯、溜滑梯","聊天","What should you watch out for when {crossing the street}?","riding in a car, taking the elevator, using the slide"],["A06","保護自己","看到{打火機}，可以拿來玩嗎？","剪刀、插座、藥","聊天","If you see a {lighter}, can you play with it?","pair of scissors, power outlet, medicine"],["A07","保護自己","如果{家裡失火}了，要怎麼辦？","地震、停電","聊天","What should we do if {there's a fire at home}?","there's an earthquake, the power goes out"],["A08","保護自己","什麼東西{燙燙的}，不能摸？","尖尖的、會咬人","聊天","What things are {hot} and shouldn't be touched?","sharp, likely to bite"],["A09","保護自己","有人讓你覺得{不舒服}，你可以說什麼？","害怕、被欺負","聊天","If someone makes you feel {uncomfortable}, what can you say?","scared, picked on"],["A10","保護自己","打{119}會找到誰？","110","聊天","Who answers when you call {119}?","110"],["A11","保護自己","在{游泳池}要注意什麼？","海邊、廚房、陽台","聊天","What should we be careful about at the {swimming pool}?","beach, kitchen, balcony"],["A12","保護自己","有人說「這是秘密，不要跟{媽媽}說」，你要怎麼做？","爸爸、老師","聊天","If someone says \"It's a secret, don't tell {Mom},\" what should you do?","Dad, your teacher"],["A13","保護自己","不認識的{狗狗}，可以直接摸牠嗎？","貓咪、小鳥","聊天","Can you pet a {dog} you don't know?","cat, bird"],["A14","保護自己","在{電梯}裡要怎麼站？","車上、手扶梯","聊天","How should you stand in an {elevator}?","car, escalator"],["A15","保護自己","{迷路}的時候，可以找誰幫忙？","找不到媽媽、受傷","聊天","Who can help you when you're {lost}?","can't find Mom, hurt"],["B01","睡前小遊戲","閉上眼睛，一起數{小綿羊}，數到20！","星星、泡泡、小魚","遊戲","Close your eyes and count {sheep} up to 20!","stars, bubbles, little fish"],["B02","睡前小遊戲","比賽誰可以{不動}最久！","不眨眼、不說話、不笑","遊戲","Who can {stay still} the longest?","go without blinking, stay quiet, keep from laughing"],["B03","睡前小遊戲","一人一句，說一個{小兔子}的故事！","恐龍、公主、太空人","遊戲","Let's tell a story about a {bunny}, one sentence each!","dinosaur, princess, astronaut"],["B04","睡前小遊戲","輕輕摸摸{手指頭}，跟它說晚安！","腳趾頭、耳朵、肚子","遊戲","Gently rub your {fingers} and say good night!","toes, ears, tummy"],["B05","睡前小遊戲","今天{最開心}的一件事是什麼？","最好笑、最厲害","聊天","What was the {happiest} moment today?","funniest, most amazing"],["B06","睡前小遊戲","用悄悄話說：{我愛你}！","謝謝你、晚安","遊戲","Whisper: \"{I love you}!\"","Thank you, Good night"],["B07","睡前小遊戲","假裝我們是{小貓}，準備睡覺囉！","小熊、小魚、小鳥","遊戲","Let's pretend we're {kittens} getting ready for bed!","bear cubs, little fish, little birds"],["B08","睡前小遊戲","深呼吸，吹一個好大的{泡泡}！","氣球、生日蠟燭、蒲公英","遊戲","Take a deep breath and blow a big {bubble}!","balloon, birthday candle, dandelion"],["B09","睡前小遊戲","你希望今天晚上夢到什麼？","","聊天","What do you hope to dream about tonight?",""],["B10","睡前小遊戲","猜猜看我在你手心寫了{什麼數字}？","什麼形狀、什麼字","遊戲","Guess what {number} I'm writing on your palm!","shape, word"],["B11","睡前小遊戲","明天醒來第一件事想做什麼？","","聊天","What's the first thing you want to do tomorrow morning?",""],["B12","睡前小遊戲","跟{你的娃娃}說晚安，它今天做了什麼？","小被被、月亮、星星","遊戲","Say good night to {your doll}. What did it do today?","your blanket, the moon, the stars"],["B13","睡前小遊戲","一起像{氣球}一樣，慢慢吸氣變大、慢慢吐氣變小！","大海浪、小貓肚子","遊戲","Like a {balloon}, breathe in slowly to get big, then breathe out to get small!","big wave, kitty's tummy"],["B14","睡前小遊戲","如果今晚{星星}跟你說話，會說什麼？","月亮、你的枕頭","聊天","If the {stars} talked to you tonight, what would they say?","moon, your pillow"],["B15","睡前小遊戲","今天想{謝謝}誰？為什麼？","抱抱、說對不起","聊天","Who do you want to {thank} today? Why?","hug, say sorry to"]];
+const SHEET_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vQGj0V_0A7dQAth1Bu2kyY4z8l1vVav7eWSyVkomwInvmKy7iG6YpEvcC4grQtOXTWesCzmIbsxgDT9/pub?gid=0&single=true&output=csv';
+const CATS=[["探索世界","var(--cyan)"],["我和我愛的人","var(--pink)"],["認識心情","var(--violet)"],["美好回憶","var(--orange)"],["好習慣","var(--teal)"],["五感動一動","var(--lime)"],["保護自己","var(--red)"],["睡前小遊戲","var(--blue)"]];
+const col=Object.fromEntries(CATS);
+const toQ=rows=>rows.map(r=>({id:r[0],cat:r[1],zh:r[2],zs:r[3]?r[3].split('、').filter(Boolean):[],type:r[4],en:r[5],es:r[6]?r[6].split(',').map(s=>s.trim()).filter(Boolean):[]}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let store={};try{store=JSON.parse(localStorage.getItem('chat-jar')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('chat-jar',JSON.stringify(store))}catch(e){}};
+let sel=new Set(Array.isArray(store.sel)?store.sel:[]),lang=store.lang||'both',used=new Set(store.used||[]),cur=null,sw=0,busy=false;
+let Q=toQ(DATA);
+$('count').textContent=Q.length;
+
+const sticks=['var(--orange)','var(--lime)','var(--cyan)','var(--violet)','#fff','var(--pink)','var(--teal)'];
+$('sticks').innerHTML=sticks.map((c,i)=>{const x=74+i*24,h=60+(i*37%40),r=(i-3)*4;return `<rect class="stick" x="${x}" y="${120-h}" width="20" height="${h+40}" rx="8" fill="${c}" stroke="var(--ink)" stroke-width="5" transform="rotate(${r} ${x+10} 160)"/>`}).join('');
+
+function renderCats(){
+  $('cats').innerHTML=[['全部','var(--ink)'],...CATS].map(([n,c])=>`<button style="--c:${c}" aria-pressed="${n==='全部'?!sel.size:sel.has(n)}" data-c="${esc(n)}">${esc(n)}</button>`).join('');
+  $('catTip').textContent=sel.size?`已選 ${sel.size} 個分類，可以再點其他分類一起抽`:'可以複選分類，點「全部」重新選';
+  renderProg();
+}
+const pool=()=>Q.filter(q=>!sel.size||sel.has(q.cat));
+function renderProg(){
+  const p=pool(),n=p.filter(q=>used.has(q.id)).length;
+  $('prog').innerHTML=n?`已抽 ${n} / ${p.length} 支 <button id="reset">全部放回籤筒</button>`:`這裡有 ${p.length} 支籤`;
+}
+function fill(t,w){return esc(t).replace(/\{([^}]*)\}/,()=>`<mark>${esc(w)}</mark>`)}
+function word(t){const m=t.match(/\{([^}]*)\}/);return m?m[1]:''}
+function show(){
+  const q=cur,c=col[q.cat]||'var(--pink)';
+  $('slip').style.setProperty('--c',c);
+  $('dCat').textContent=q.cat;$('dType').textContent=q.type||'聊天';
+  const zw=sw?q.zs[sw-1]:word(q.zh),ew=sw?q.es[sw-1]:word(q.en);
+  $('dQ').innerHTML=fill(q.zh,zw);
+  $('dEn').innerHTML=q.en?fill(q.en,ew):'';
+  $('dEn').hidden=lang!=='both'||!q.en;
+  $('swap').hidden=!q.zs.length;
+  $('swapInfo').textContent=q.zs.length?`${sw+1} / ${q.zs.length+1}`:'';
+}
+function draw(){
+  if(busy)return;busy=true;
+  let p=pool().filter(q=>!used.has(q.id));
+  if(!p.length){pool().forEach(q=>used.delete(q.id));p=pool()}
+  cur=p[Math.floor(Math.random()*p.length)];sw=0;
+  const jar=$('jar');jar.classList.remove('shake');void jar.offsetWidth;jar.classList.add('shake');
+  try{navigator.vibrate&&navigator.vibrate([40,60,40])}catch(e){}
+  setTimeout(()=>{
+    const f=document.createElement('div');f.className='fly';f.style.background=col[cur.cat]||'var(--pink)';
+    $('jar').parentNode.appendChild(f);setTimeout(()=>f.remove(),700);
+  },700);
+  setTimeout(()=>{
+    used.add(cur.id);store.used=[...used];save();renderProg();show();
+    const d=$('dlg');if(!d.open){d.showModal?d.showModal():d.setAttribute('open','')}
+    busy=false;
+  },1150);
+}
+function closeDlg(){const d=$('dlg');d.close?d.close():d.removeAttribute('open')}
+
+$('jar').addEventListener('click',draw);
+$('again').addEventListener('click',()=>{closeDlg();setTimeout(draw,150)});
+$('close').addEventListener('click',closeDlg);
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
+$('swapBtn').addEventListener('click',()=>{if(!cur)return;sw=(sw+1)%(cur.zs.length+1);show()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.c;if(n==='全部')sel.clear();else{sel.has(n)?sel.delete(n):sel.add(n);if(sel.size===CATS.length)sel.clear()}store.sel=[...sel];save();renderCats()});
+$('prog').addEventListener('click',e=>{if(e.target.id==='reset'){pool().forEach(q=>used.delete(q.id));store.used=[...used];save();renderProg()}});
+function setLang(l){lang=l;store.lang=l;save();document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));if(cur)show()}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.l)));
+setLang(lang);renderCats();
+
+/* 搖一搖 */
+$('shakeHint').hidden=true;
+const SB=$('shakeBtn');
+if(SB&&!SHEET_URL.includes('SHEET*')&&window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'&&!store.shakeOk){SB.hidden=false;SB.addEventListener('click',async()=>{try{const r=await DeviceMotionEvent.requestPermission();if(r==='granted'){store.shakeOk=1;save();SB.hidden=true}else SB.textContent='沒有開啟，點籤筒也能抽'}catch(e){SB.textContent='這支手機不支援，點籤筒也能抽'}})}
+let last=0,lx=null,ly=null,lz=null;
+window.addEventListener('devicemotion',e=>{
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  $('shakeHint').hidden=false;
+  if(lx!==null){const d=Math.abs(a.x-lx)+Math.abs(a.y-ly)+Math.abs(a.z-lz);const t=Date.now();if(d>28&&t-last>1600&&!$('dlg').open){last=t;draw()}}
+  lx=a.x;ly=a.y;lz=a.z;
+});
+
+/* 從 Google 試算表讀取最新題目 */
+function parseCSV(s){const out=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c==='"'){if(s[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&s[i+1]==='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}if(f||row.length){row.push(f);out.push(row)}return out}
+function useRows(rows){if(!rows.length)return;Q=toQ(rows);$('count').textContent=Q.length;renderCats();if(cur){const n=Q.find(x=>x.id===cur.id);if(n){cur=n;show()}}}
+if(SHEET_URL&&!SHEET_URL.includes('SHEET*')){
+  try{const c=JSON.parse(localStorage.getItem('chat-jar-rows')||'null');if(c)useRows(c)}catch(e){}
+  fetch(SHEET_URL+'&t='+Date.now()).then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
+    const rows=parseCSV(txt).slice(1).filter(r=>r[0]&&r[2]&&String(r[5]).toUpperCase()==='TRUE').map(r=>[r[0],r[1],r[2],r[3]||'',r[4]||'聊天',r[6]||'',r[7]||'']);
+    if(rows.length){useRows(rows);try{localStorage.setItem('chat-jar-rows',JSON.stringify(rows))}catch(e){}}
+  }).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
